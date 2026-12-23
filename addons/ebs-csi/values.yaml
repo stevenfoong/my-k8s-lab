@@ -1,0 +1,10 @@
+# Helm values for the AWS EBS CSI driver (episode 5).
+# Every volume Kubernetes creates gets these tags, so we can find it later.
+# Terraform does NOT know about these volumes: "terraform destroy" won't delete them.
+# "make destroy" deletes the PersistentVolumeClaims first, and "make leftovers"
+# lists anything still tagged after a destroy.
+controller:
+  extraVolumeTags:
+    Project: k8s-lab
+    Cluster: k8s-lab
+    CreatedBy: ebs-csi-driver

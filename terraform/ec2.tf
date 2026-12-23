@@ -35,6 +35,13 @@ resource "aws_instance" "control_plane" {
     volume_type = "gp3"
     volume_size = var.root_volume_size
     encrypted   = true
+
+    # Tag the disk too, so it is easy to recognise in the EC2 Volumes list.
+    tags = {
+      Name    = "${var.cluster_name}-cp-${count.index + 1}-root"
+      Project = var.cluster_name
+      Cluster = var.cluster_name
+    }
   }
 
   metadata_options {
@@ -67,6 +74,12 @@ resource "aws_instance" "worker" {
     volume_type = "gp3"
     volume_size = var.root_volume_size
     encrypted   = true
+
+    tags = {
+      Name    = "${var.cluster_name}-worker-${count.index + 1}-root"
+      Project = var.cluster_name
+      Cluster = var.cluster_name
+    }
   }
 
   metadata_options {

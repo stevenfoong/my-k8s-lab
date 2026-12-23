@@ -62,6 +62,13 @@ make nodes     # all six nodes Ready
 
 The admin kubeconfig is saved as `./kubeconfig` (ignored by git).
 
+## Finding and cleaning up
+
+- Every named resource starts with `k8s-lab-`, and everything is tagged `Project = k8s-lab`.
+- Volumes created later by Kubernetes (episode 5) are tagged `Project = k8s-lab` too, but **Terraform does not manage them**.
+  `make destroy` deletes them first (by deleting the PersistentVolumeClaims), then runs `terraform destroy`.
+- After a destroy, run `make leftovers`. Anything it lists is still costing money.
+
 ## Lab shortcuts (not production)
 
 - Nodes are in public subnets, locked to a short list of IPs. Production: private subnets and a NAT gateway.

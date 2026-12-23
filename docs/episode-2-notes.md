@@ -11,7 +11,7 @@ Talking points for the recording. Not shown on screen.
 
 ## Order on screen (about 15 to 20 minutes)
 1. **Recap (30 s):** the diagram from episode 1. "Today we build everything below Kubernetes."
-2. **versions.tf (1 min):** provider pinned; default tags. *Why tags: finding and cleaning up costs.*
+2. **versions.tf (1 min):** provider pinned; default tags. *Why tags: finding and cleaning up costs.* Show `make leftovers` at the end of the episode, after destroy, returning nothing.
 3. **vpc.tf (3 min):** one subnet per zone. *Say the shortcut out loud:* public subnets to avoid NAT gateway cost; production would use private subnets.
 4. **security.tf (4 min):** two groups, NLB and nodes. Only the allowed IPs get in (the Linux box and your laptop), using `for_each` over a list. Read the production port list in the comment.
 5. **iam.tf (1 min):** why nodes need a role (EBS volumes in episode 5, SSM as a backup shell).
