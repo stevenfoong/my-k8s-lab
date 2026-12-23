@@ -1,10 +1,10 @@
 # Two security groups:
-#   nlb   - what the outside world (only you) may reach through the load balancer
+#   nlb   - what the allowed IPs (your Linux box, your laptop) may reach through the load balancer
 #   nodes - the six EC2 instances
 
 resource "aws_security_group" "nlb" {
   name        = "${var.cluster_name}-nlb"
-  description = "Kubernetes API and app traffic from my IP only"
+  description = "Kubernetes API and app traffic from allowed IPs only"
   vpc_id      = aws_vpc.this.id
 
   tags = { Name = "${var.cluster_name}-nlb" }
@@ -18,30 +18,36 @@ resource "aws_security_group" "nodes" {
   tags = { Name = "${var.cluster_name}-nodes" }
 }
 
-# ---------- Load balancer: inbound from my IP ----------
+# ---------- Load balancer: inbound from the allowed IPs ----------
 
 resource "aws_vpc_security_group_ingress_rule" "nlb_api" {
+  for_each = toset(var.allowed_cidrs)
+
   security_group_id = aws_security_group.nlb.id
   description       = "Kubernetes API (kubectl)"
-  cidr_ipv4         = var.my_ip_cidr
+  cidr_ipv4         = each.value
   ip_protocol       = "tcp"
   from_port         = 6443
   to_port           = 6443
 }
 
 resource "aws_vpc_security_group_ingress_rule" "nlb_http" {
+  for_each = toset(var.allowed_cidrs)
+
   security_group_id = aws_security_group.nlb.id
   description       = "Apps over HTTP"
-  cidr_ipv4         = var.my_ip_cidr
+  cidr_ipv4         = each.value
   ip_protocol       = "tcp"
   from_port         = 80
   to_port           = 80
 }
 
 resource "aws_vpc_security_group_ingress_rule" "nlb_https" {
+  for_each = toset(var.allowed_cidrs)
+
   security_group_id = aws_security_group.nlb.id
   description       = "Apps over HTTPS"
-  cidr_ipv4         = var.my_ip_cidr
+  cidr_ipv4         = each.value
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443
@@ -79,9 +85,11 @@ resource "aws_vpc_security_group_ingress_rule" "nodes_self" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "nodes_ssh" {
+  for_each = toset(var.allowed_cidrs)
+
   security_group_id = aws_security_group.nodes.id
-  description       = "SSH from my IP (Ansible)"
-  cidr_ipv4         = var.my_ip_cidr
+  description       = "SSH from allowed IPs (Ansible)"
+  cidr_ipv4         = each.value
   ip_protocol       = "tcp"
   from_port         = 22
   to_port           = 22

@@ -10,7 +10,7 @@ Made for learning, and recorded as a video series.
 ## What it builds
 
 ```
-                     Internet (only your IP)
+                Internet (only the allowed IPs)
                               |
              AWS Network Load Balancer
              6443 -> control plane   80/443 -> workers
@@ -29,11 +29,24 @@ Made for learning, and recorded as a video series.
 | Failure and upgrade tests | kubeadm | Episode 7 |
 | GitOps | Argo CD | Episode 8 |
 
+## Where to run it
+
+Everything runs from a small **Linux box** (Debian or Ubuntu), for example an EC2 instance:
+
+1. Give the box an **Elastic IP**, so its address never changes.
+2. Give it an **IAM role** with [`docs/runner-iam-policy.json`](docs/runner-iam-policy.json), so no access keys are stored on it.
+   The policy can manage EC2 and load balancers, but in IAM it can only create the `k8s-lab-*` node role with two AWS policies.
+3. Clone this repo and install the tools:
+   ```bash
+   bash scripts/install-tools-debian.sh
+   aws sts get-caller-identity   # proves the role works
+   ```
+
 ## Quick start (episode 2)
 
 ```bash
 cd terraform
-cp terraform.tfvars.example terraform.tfvars   # add your IP and SSH public key
+cp terraform.tfvars.example terraform.tfvars   # allowed IPs and SSH public key
 terraform init
 terraform plan
 terraform apply
@@ -44,10 +57,11 @@ terraform destroy
 
 ## Lab shortcuts (not production)
 
-- Nodes are in public subnets, locked to one IP. Production: private subnets and a NAT gateway.
+- Nodes are in public subnets, locked to a short list of IPs. Production: private subnets and a NAT gateway.
 - Nodes can reach each other on any port. Production: only the ports Kubernetes needs.
 - Every node has the EBS CSI permissions. Production: give them only to the driver (IRSA or Pod Identity).
 - The load balancer hides the visitor's IP from apps.
+- The runner policy allows all of EC2 and load balancing. Production: narrow it further, or use separate accounts.
 
 ## Videos
 

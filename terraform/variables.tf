@@ -10,13 +10,13 @@ variable "cluster_name" {
   default     = "k8s-lab"
 }
 
-variable "my_ip_cidr" {
-  description = "Your public IP as a /32, e.g. 203.0.113.10/32. Only this address can reach SSH, the API and the apps."
-  type        = string
+variable "allowed_cidrs" {
+  description = "Public IPs allowed to reach SSH, the Kubernetes API and the apps, each as a /32. For example your Linux box and your laptop."
+  type        = list(string)
 
   validation {
-    condition     = can(cidrhost(var.my_ip_cidr, 0)) && endswith(var.my_ip_cidr, "/32")
-    error_message = "Use a single address with /32, for example 203.0.113.10/32."
+    condition     = length(var.allowed_cidrs) > 0 && alltrue([for c in var.allowed_cidrs : can(cidrhost(c, 0)) && endswith(c, "/32")])
+    error_message = "Give at least one address, each with /32, for example [\"203.0.113.10/32\"]."
   }
 }
 

@@ -1,7 +1,12 @@
 # Copy to terraform.tfvars and fill in. terraform.tfvars is ignored by git.
 
-# Find your public IP with:  curl -s https://checkip.amazonaws.com
-my_ip_cidr = "203.0.113.10/32"
+# Public IPs allowed in, each as /32.
+# On the Linux box and on your laptop run:  curl -s https://checkip.amazonaws.com
+# Give the Linux box an Elastic IP, or this changes when it stops and starts.
+allowed_cidrs = [
+  "203.0.113.10/32",  # Linux box (runs Terraform and Ansible)
+  "198.51.100.20/32", # laptop (browser, kubectl)
+]
 
 # Paste the contents of ~/.ssh/id_ed25519.pub
 ssh_public_key = "ssh-ed25519 AAAA... you@laptop"
