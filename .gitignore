@@ -30,3 +30,6 @@ id_ed25519*
 Thumbs.db
 .vscode/
 .idea/
+
+# Backups written by scripts/configure.sh (contain your IPs)
+*.tfvars.bak*

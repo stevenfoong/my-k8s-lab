@@ -45,14 +45,11 @@ Everything runs from a small **Linux box** (Debian or Ubuntu), for example an EC
 ## Quick start (episode 2)
 
 ```bash
-cd terraform
-cp terraform.tfvars.example terraform.tfvars   # allowed IPs and SSH public key
-terraform init
-terraform plan
-terraform apply
-terraform output
+bash scripts/configure.sh   # asks for IPs, SSH key, instance types, Kubernetes version
+make infra                  # terraform init + apply
+terraform -chdir=terraform output
 # ... when finished:
-terraform destroy
+make destroy
 ```
 
 ## Build the cluster (episode 3)
