@@ -1,0 +1,50 @@
+# kubelet, kubeadm and kubectl from the official Kubernetes package repo,
+# pinned to one minor version so apt never upgrades them by surprise.
+
+- name: Create the apt keyrings directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Add the Kubernetes signing key
+  ansible.builtin.shell: >
+    curl -fsSL https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_minor }}/deb/Release.key
+    | gpg --dearmor --yes -o /etc/apt/keyrings/kubernetes-{{ kubernetes_minor }}.gpg
+  args:
+    creates: /etc/apt/keyrings/kubernetes-{{ kubernetes_minor }}.gpg
+
+- name: Add the Kubernetes package repo
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/kubernetes.list
+    content: >
+      deb [signed-by=/etc/apt/keyrings/kubernetes-{{ kubernetes_minor }}.gpg]
+      https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_minor }}/deb/ /
+    mode: "0644"
+  register: kube_repo
+
+- name: Release the version hold, only when changing the repo (upgrades)
+  ansible.builtin.command: apt-mark unhold kubelet kubeadm kubectl
+  when: kube_repo.changed
+  failed_when: false   # on a fresh node the packages are not installed yet
+  changed_when: false
+
+- name: Install kubelet, kubeadm and kubectl
+  ansible.builtin.apt:
+    name:
+      - "kubelet={{ kubernetes_minor }}.*"
+      - "kubeadm={{ kubernetes_minor }}.*"
+      - "kubectl={{ kubernetes_minor }}.*"
+    state: present
+    update_cache: true
+
+- name: Hold them at this version
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop: [kubelet, kubeadm, kubectl]
+
+- name: Enable the kubelet (it restarts in a loop until kubeadm configures it, which is normal)
+  ansible.builtin.systemd_service:
+    name: kubelet
+    enabled: true

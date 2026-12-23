@@ -1,0 +1,24 @@
+# Dynamic inventory: Ansible asks AWS which instances exist, using the tags
+# Terraform put on them. No IP addresses are typed by hand.
+plugin: amazon.aws.aws_ec2
+regions:
+  - ap-southeast-5
+
+filters:
+  tag:Cluster: k8s-lab
+  instance-state-name: running
+
+# Use the Name tag (k8s-lab-cp-1, k8s-lab-worker-2, ...) as the host name.
+hostnames:
+  - tag:Name
+
+compose:
+  ansible_host: public_ip_address
+  node_ip: private_ip_address
+
+groups:
+  control_plane: tags.Role == 'control-plane'
+  workers: tags.Role == 'worker'
+  # The first control plane node runs "kubeadm init". The others join it.
+  first_control_plane: tags.Role == 'control-plane' and tags.Name.endswith('-cp-1')
+  other_control_planes: tags.Role == 'control-plane' and not tags.Name.endswith('-cp-1')

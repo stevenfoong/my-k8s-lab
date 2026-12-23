@@ -1,0 +1,36 @@
+# Join as an extra control plane node: gets its own API server, scheduler,
+# controller manager and an etcd member.
+
+- name: Check whether this node has already joined
+  ansible.builtin.stat:
+    path: /etc/kubernetes/admin.conf
+  register: admin_conf
+
+- name: Join as a control plane node (about 1 to 2 minutes)
+  vars:
+    first: "{{ groups['first_control_plane'][0] }}"
+  ansible.builtin.command: >
+    {{ hostvars[first].join_command }}
+    --control-plane
+    --certificate-key {{ hostvars[first].certificate_key }}
+    --apiserver-advertise-address {{ node_ip }}
+    --node-name {{ inventory_hostname }}
+  when: not admin_conf.stat.exists
+  no_log: true   # the command contains the join token and certificate key
+
+- name: Create the .kube folder for the ubuntu user
+  ansible.builtin.file:
+    path: /home/ubuntu/.kube
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0700"
+
+- name: Let the ubuntu user run kubectl on this node
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: /home/ubuntu/.kube/config
+    remote_src: true
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"

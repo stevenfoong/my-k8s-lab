@@ -22,7 +22,7 @@ Made for learning, and recorded as a video series.
 | Layer | Tool | Status |
 |---|---|---|
 | AWS network, servers, load balancer | Terraform | ✅ Episode 2 |
-| Node setup and cluster bootstrap | Ansible + kubeadm | Episode 3 |
+| Node setup and cluster bootstrap | Ansible + kubeadm | ✅ Episode 3 |
 | Networking and traffic in | Cilium, Gateway API | Episode 4 |
 | Storage | AWS EBS CSI driver | Episode 5 |
 | Monitoring | Prometheus, Grafana | Episode 6 |
@@ -55,12 +55,23 @@ terraform output
 terraform destroy
 ```
 
+## Build the cluster (episode 3)
+
+```bash
+make ping      # six "pong" replies
+make cluster   # Kubernetes + Cilium, about 10 minutes
+make nodes     # all six nodes Ready
+```
+
+The admin kubeconfig is saved as `./kubeconfig` (ignored by git).
+
 ## Lab shortcuts (not production)
 
 - Nodes are in public subnets, locked to a short list of IPs. Production: private subnets and a NAT gateway.
 - Nodes can reach each other on any port. Production: only the ports Kubernetes needs.
 - Every node has the EBS CSI permissions. Production: give them only to the driver (IRSA or Pod Identity).
 - The load balancer hides the visitor's IP from apps.
+- Ansible skips SSH host key checks, because the servers are rebuilt often.
 - The runner policy allows all of EC2 and load balancing. Production: narrow it further, or use separate accounts.
 
 ## Videos

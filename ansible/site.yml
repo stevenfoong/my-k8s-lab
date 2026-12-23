@@ -1,0 +1,60 @@
+# Turns six empty Ubuntu servers into a highly available Kubernetes cluster.
+#   ansible-playbook site.yml
+
+- name: Read the cluster endpoint from Terraform
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Get the load balancer address for the Kubernetes API
+      ansible.builtin.command: terraform -chdir={{ terraform_dir }} output -raw api_endpoint
+      register: tf_api
+      changed_when: false
+
+    - name: Remember it for the other plays
+      ansible.builtin.set_fact:
+        api_endpoint: "{{ tf_api.stdout }}"
+
+- name: Prepare every node
+  hosts: control_plane:workers
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Wait until SSH answers (new instances take a minute)
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles:
+    - common
+    - containerd
+    - kube_packages
+
+- name: Create the cluster on the first control plane node
+  hosts: first_control_plane
+  become: true
+  vars:
+    api_endpoint: "{{ hostvars['localhost'].api_endpoint }}"
+  roles:
+    - control_plane_init
+
+- name: Join the other control plane nodes, one at a time
+  hosts: other_control_planes
+  become: true
+  serial: 1
+  roles:
+    - control_plane_join
+
+- name: Join the workers
+  hosts: workers
+  become: true
+  roles:
+    - worker_join
+
+- name: Install Cilium and wait for the nodes
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - cilium

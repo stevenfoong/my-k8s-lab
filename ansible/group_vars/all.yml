@@ -1,0 +1,20 @@
+# ---- Versions ----
+# Install ONE minor version behind the latest, so episode 7 can upgrade.
+# Check https://kubernetes.io/releases/ and keep this the same as K8S_MINOR
+# in scripts/install-tools-debian.sh.
+kubernetes_minor: "1.34"
+
+# Cilium Helm chart version. Empty = latest. Pin it before recording,
+# see https://github.com/cilium/cilium/releases
+cilium_version: ""
+
+# ---- Networks ----
+# Must not overlap the VPC (10.20.0.0/16).
+# Cilium's own default pod range is 10.0.0.0/8, which DOES overlap the VPC,
+# so we set it explicitly (see the cilium role).
+pod_cidr: "10.244.0.0/16"
+service_cidr: "10.96.0.0/12"
+
+# ---- Paths ----
+terraform_dir: "{{ playbook_dir }}/../terraform"
+kubeconfig_local: "{{ playbook_dir }}/../kubeconfig"

@@ -1,0 +1,70 @@
+# "kubeadm init" on the first control plane node, then prepare join commands
+# for everyone else.
+
+- name: Check whether the cluster already exists
+  ansible.builtin.stat:
+    path: /etc/kubernetes/admin.conf
+  register: admin_conf
+
+- name: Read the installed kubeadm version
+  ansible.builtin.command: kubeadm version -o short
+  register: kubeadm_version
+  changed_when: false
+
+- name: Write the kubeadm config
+  ansible.builtin.template:
+    src: kubeadm-config.yaml.j2
+    dest: /root/kubeadm-config.yaml
+    mode: "0600"
+
+# --upload-certs stores the control plane certificates (encrypted) in the
+# cluster for two hours, so the other control plane nodes can fetch them.
+- name: Create the cluster (takes 2 to 4 minutes; the load balancer must see the API first)
+  ansible.builtin.command: kubeadm init --config /root/kubeadm-config.yaml --upload-certs
+  when: not admin_conf.stat.exists
+  register: kubeadm_init
+
+- name: Show what kubeadm did
+  ansible.builtin.debug:
+    var: kubeadm_init.stdout_lines
+  when: kubeadm_init is changed
+
+- name: Create the .kube folder for the ubuntu user
+  ansible.builtin.file:
+    path: /home/ubuntu/.kube
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0700"
+
+- name: Let the ubuntu user run kubectl on this node
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: /home/ubuntu/.kube/config
+    remote_src: true
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"
+
+- name: Download the admin kubeconfig to the Linux box (git ignores it)
+  ansible.builtin.fetch:
+    src: /etc/kubernetes/admin.conf
+    dest: "{{ kubeconfig_local }}"
+    flat: true
+
+# A fresh certificate key and token every run, so joining works even if the
+# first ones (valid 2 hours / 24 hours) have expired.
+- name: Upload certificates again and get a new certificate key
+  ansible.builtin.command: kubeadm init phase upload-certs --upload-certs --config /root/kubeadm-config.yaml
+  register: upload_certs
+  changed_when: false
+
+- name: Create a join command
+  ansible.builtin.command: kubeadm token create --print-join-command
+  register: join_cmd
+  changed_when: false
+
+- name: Share the join details with the other plays
+  ansible.builtin.set_fact:
+    join_command: "{{ join_cmd.stdout }}"
+    certificate_key: "{{ upload_certs.stdout_lines | last }}"

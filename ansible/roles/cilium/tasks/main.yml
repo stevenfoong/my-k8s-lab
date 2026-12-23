@@ -1,0 +1,49 @@
+# Runs on the Linux box, using the kubeconfig downloaded earlier.
+# Until a network plugin (CNI) is installed, every node shows "NotReady".
+
+- name: Show the nodes before Cilium (expect NotReady)
+  ansible.builtin.command: kubectl get nodes -o wide
+  environment:
+    KUBECONFIG: "{{ kubeconfig_local }}"
+  register: nodes_before
+  changed_when: false
+
+- name: Print them
+  ansible.builtin.debug:
+    var: nodes_before.stdout_lines
+
+- name: Add the Cilium Helm repo
+  ansible.builtin.command: helm repo add cilium https://helm.cilium.io/ --force-update
+  changed_when: false
+
+- name: Install or upgrade Cilium
+  ansible.builtin.command: >
+    helm upgrade --install cilium cilium/cilium
+    --namespace kube-system
+    {{ ('--version ' ~ cilium_version) if cilium_version | length > 0 else '' }}
+    --set ipam.mode=cluster-pool
+    --set ipam.operator.clusterPoolIPv4PodCIDRList={{ '{' }}{{ pod_cidr }}{{ '}' }}
+    --set hubble.relay.enabled=true
+    --set hubble.ui.enabled=true
+    --wait --timeout 10m
+  environment:
+    KUBECONFIG: "{{ kubeconfig_local }}"
+  register: cilium_install
+  changed_when: "'STATUS: deployed' in cilium_install.stdout"
+
+- name: Wait until every node is Ready
+  ansible.builtin.command: kubectl wait --for=condition=Ready nodes --all --timeout=600s
+  environment:
+    KUBECONFIG: "{{ kubeconfig_local }}"
+  changed_when: false
+
+- name: Show the cluster
+  ansible.builtin.command: kubectl get nodes -o wide
+  environment:
+    KUBECONFIG: "{{ kubeconfig_local }}"
+  register: nodes_after
+  changed_when: false
+
+- name: Print it
+  ansible.builtin.debug:
+    var: nodes_after.stdout_lines

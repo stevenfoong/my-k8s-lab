@@ -1,0 +1,45 @@
+# containerd is the container runtime the kubelet talks to.
+
+- name: Install containerd
+  ansible.builtin.apt:
+    name: containerd
+    state: present
+
+- name: Create the config directory
+  ansible.builtin.file:
+    path: /etc/containerd
+    state: directory
+    mode: "0755"
+
+- name: Check whether a config file exists
+  ansible.builtin.stat:
+    path: /etc/containerd/config.toml
+  register: containerd_config
+
+- name: Write containerd's default config
+  ansible.builtin.shell: containerd config default > /etc/containerd/config.toml
+  when: not containerd_config.stat.exists
+  notify: Restart containerd
+  changed_when: true
+
+# The kubelet uses the systemd cgroup driver, so containerd must too.
+# If they disagree, pods restart again and again for no obvious reason.
+- name: Use the systemd cgroup driver
+  ansible.builtin.replace:
+    path: /etc/containerd/config.toml
+    regexp: 'SystemdCgroup = false'
+    replace: 'SystemdCgroup = true'
+  notify: Restart containerd
+
+- name: Confirm the cgroup setting is there
+  ansible.builtin.command: grep -q 'SystemdCgroup = true' /etc/containerd/config.toml
+  changed_when: false
+
+- name: Start containerd now and at boot
+  ansible.builtin.systemd_service:
+    name: containerd
+    state: started
+    enabled: true
+
+- name: Apply config changes before Kubernetes is installed
+  ansible.builtin.meta: flush_handlers
