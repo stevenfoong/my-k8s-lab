@@ -1,0 +1,32 @@
+# Terraform state and secrets: NEVER commit these
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraform.tfstate.lock.info
+
+# Kubernetes access and keys
+kubeconfig
+*.kubeconfig
+admin.conf
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# Ansible
+*.retry
+.vault_pass*
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
